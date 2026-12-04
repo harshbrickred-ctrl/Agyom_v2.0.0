@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { post, get } from '../../services/apiClient';
 import { ENDPOINTS } from '../../config/api';
+import useCostCenters from '../../hooks/useCostCenters';
 import { addRequirement } from '../../services/requirementsStore';
 import { useAuth } from '../../context/AuthContext';
 import TaOwnersMultiSelect from '../../components/TaOwnersMultiSelect';
@@ -31,6 +32,7 @@ const EMPTY = {
   jobFamilyName: '',
   numberOfPositions: '',
   salesOwnerId: '',
+  costCenter: '',
   priorityCode: 'HIGH',
   taHandoffDate: '',
   targetClosureDate: '',
@@ -109,6 +111,14 @@ const FIELDS = [
     required: true,
   },
   {
+    key: 'costCenter',
+    label: 'Cost Center',
+    type: 'select',
+    icon: IconWallet,
+    options: [], // filled at render time from the admin-managed cost center list
+    required: true,
+  },
+  {
     key: 'taHandoffDate',
     label: 'TA Handoff Date',
     type: 'date',
@@ -179,8 +189,8 @@ const FIELD_SECTIONS = [
     id: 'owners',
     number: '02',
     legend: 'Ownership',
-    description: 'Choose the sales owner responsible for this requirement.',
-    keys: ['salesOwnerId'],
+    description: 'Choose the sales owner responsible for this requirement and the company (cost center) it is hiring for.',
+    keys: ['salesOwnerId', 'costCenter'],
   },
   {
     id: 'commercial',
@@ -228,6 +238,7 @@ function memberLoadError(err, fallback) {
 }
 
 export default function AddRequestScreen() {
+  const { options: costCenterOptions } = useCostCenters();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -439,6 +450,7 @@ export default function AddRequestScreen() {
       { key: 'jobFamilyName', label: 'Job Family', required: true },
       { key: 'numberOfPositions', label: 'Number of Positions', required: true },
       { key: 'salesOwnerId', label: 'Sales Owner', required: true },
+      { key: 'costCenter', label: 'Cost Center', required: true },
       { key: 'priorityCode', label: 'Priority', required: true },
       { key: 'jobLocation', label: 'Job Location', required: true },
       { key: 'taHandoffDate', label: 'TA Handoff Date', required: true },
@@ -517,6 +529,7 @@ export default function AddRequestScreen() {
         jobFamilyId,
         numberOfPositions: toInt(form.numberOfPositions),
         salesOwnerId: form.salesOwnerId,
+        costCenter: form.costCenter,
         priorityCode: form.priorityCode,
         taHandoffDate: form.taHandoffDate,
         targetClosureDate: form.targetClosureDate,
@@ -625,11 +638,15 @@ export default function AddRequestScreen() {
           >
             <option value="">Select {field.label}...</option>
 
-            {field.options.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
+            {(field.key === 'costCenter' ? costCenterOptions : field.options).map((option) => {
+              const optionValue = typeof option === 'string' ? option : option.value;
+              const optionLabel = typeof option === 'string' ? option : option.label;
+              return (
+                <option key={optionValue} value={optionValue}>
+                  {optionLabel}
+                </option>
+              );
+            })}
           </select>
         ) : field.type === 'combobox-client' ? (
           <>

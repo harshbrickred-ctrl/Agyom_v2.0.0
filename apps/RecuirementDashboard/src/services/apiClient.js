@@ -174,6 +174,7 @@ const LIVE_ENDPOINTS = [
   '/api/v1/master-data/ta-lead-members',
   '/api/v1/master-data/candidate-status',
   '/api/v1/master-data/lookups',
+  '/api/v1/cost-centers',
   '/api/v1/candidates',
   '/api/v1/users',
   '/api/v1/offers',

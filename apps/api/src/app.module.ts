@@ -5,6 +5,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { MasterDataModule } from './master-data/master-data.module';
+import { CostCentersModule } from './cost-centers/cost-centers.module';
 import { RequirementsModule } from './requirements/requirements.module';
 import { CandidatesModule } from './candidates/candidates.module';
 import { OffersModule } from './offers/offers.module';
@@ -30,6 +31,7 @@ import { WorkModule } from './work/work.module';
     AuthModule,
     UsersModule,
     MasterDataModule,
+    CostCentersModule,
     RequirementsModule,
     CandidatesModule,
     OffersModule,

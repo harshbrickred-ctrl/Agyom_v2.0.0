@@ -28,8 +28,10 @@ describe('AuthZ matrix full (Phase B)', () => {
         numberOfPositions: 1,
         salesOwnerId: personas.SALES.id,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
         taOwnerIds: [personas.TA.id],
         taHandoffDate: new Date().toISOString().slice(0, 10),
+        targetClosureDate: new Date().toISOString().slice(0, 10),
       },
     });
     sampleReqId = (created.data?.data ?? created.data).id;
@@ -134,6 +136,7 @@ describe('AuthZ matrix full (Phase B)', () => {
       numberOfPositions: 1,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'HIGH',
+      costCenter: 'BRICKRED',
     });
     await deny('HR', 'POST', '/requirements', {
       requirementDate: '2026-08-01',
@@ -143,6 +146,7 @@ describe('AuthZ matrix full (Phase B)', () => {
       numberOfPositions: 1,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'HIGH',
+      costCenter: 'BRICKRED',
     });
   });
 

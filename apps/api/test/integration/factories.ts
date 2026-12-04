@@ -142,6 +142,7 @@ export async function createActiveAssignedRequirement(opts: {
     numberOfPositions: opts.positions ?? 2,
     salesOwnerId: opts.sales.id,
     priorityCode: 'HIGH',
+    costCenter: 'BRICKRED',
     taHandoffDate: today,
     targetClosureDate: today,
     taLeadIds: opts.taLead ? [opts.taLead.id] : undefined,

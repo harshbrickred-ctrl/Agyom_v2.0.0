@@ -64,6 +64,15 @@ export class RequirementsQueryDto extends PaginationQueryDto {
   @IsString()
   priorityCode?: string;
 
+  @ApiPropertyOptional({
+    example: 'BRICKRED',
+    description: 'Cost center code (see GET /cost-centers)',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' || value == null ? undefined : value))
+  @IsString()
+  costCenter?: string;
+
   @ApiPropertyOptional({ example: 'OPEN' })
   @IsOptional()
   @IsString()
@@ -187,6 +196,15 @@ export class DashboardQueryDto {
   @Transform(({ value }) => (value === '' || value == null ? undefined : value))
   @IsString()
   priorityCode?: string;
+
+  @ApiPropertyOptional({
+    example: 'BRICKRED',
+    description: 'Optional cost center code filter (see GET /cost-centers). Leave empty for all.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' || value == null ? undefined : value))
+  @IsString()
+  costCenter?: string;
 
   @ApiPropertyOptional({
     description: 'Optional inclusive requirement date lower bound (YYYY-MM-DD)',

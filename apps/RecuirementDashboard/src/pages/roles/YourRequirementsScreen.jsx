@@ -2,6 +2,10 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { get, put, post, del } from '../../services/apiClient';
 import { ENDPOINTS } from '../../config/api';
+import useCostCenters, {
+  costCenterLabel,
+  rememberCostCenterNames,
+} from '../../hooks/useCostCenters';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { IconList, IconFilter, IconBriefcase, IconFlag, IconClipboardCheck, IconEdit, IconX, IconTrash } from '../../components/Icons';
@@ -58,6 +62,7 @@ function mergeAssignedMembers(options = [], ...assignedGroups) {
 // client-side on top of the fetched list. Each row can be edited via a modal
 // that PUTs to /api/v1/requirements/{id}.
 export default function YourRequirementsScreen() {
+  const { options: costCenterOptions } = useCostCenters();
   const { user } = useAuth();
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
@@ -107,6 +112,7 @@ export default function YourRequirementsScreen() {
     setError(null);
     fetchAllPages(`${ENDPOINTS.REQUIREMENTS}?sort=createdAt:desc`, { pageSize: 10 })
       .then((list) => {
+        rememberCostCenterNames(list);
         // Sales users only see their own requirements; sales lead / admins see everything.
         const filtered = user?.userType === 'sales'
           ? list.filter(isOwnedByCurrentSalesUser)
@@ -210,6 +216,18 @@ export default function YourRequirementsScreen() {
     [taLeadOptions, editing],
   );
 
+  // Active cost centers, plus the requirement's current one if it was deactivated.
+  const editCostCenterOptions = useMemo(() => {
+    const current = editing?.costCenter;
+    if (!current || costCenterOptions.some((o) => o.value === current)) {
+      return costCenterOptions;
+    }
+    return [
+      ...costCenterOptions,
+      { value: current, label: `${costCenterLabel(current, editing?.costCenterName)} (inactive)` },
+    ];
+  }, [costCenterOptions, editing]);
+
   const PRIORITIES = ['HIGH', 'MEDIUM', 'LOW', 'CRITICAL'];
   const STATUSES = ['ACTIVE', 'ON_HOLD', 'CLOSED', 'CANCELLED'];
 
@@ -239,6 +257,7 @@ export default function YourRequirementsScreen() {
           r.jobFamily?.name,
           r.salesOwner?.fullName,
           r.jobLocation,
+          r.costCenter ? costCenterLabel(r.costCenter) : '',
         );
       })
       .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
@@ -443,6 +462,7 @@ export default function YourRequirementsScreen() {
       numberOfPositions: r.numberOfPositions ?? '',
       salesOwnerId: r.salesOwner?.id || r.salesOwnerId || '',
       priorityCode: r.priorityCode || 'HIGH',
+      costCenter: r.costCenter || '',
       taOwnerIds: ownerIds,
       taLeadIds: leadIds,
       taHandoffDate: toDateInput(r.taHandoffDate),
@@ -492,6 +512,11 @@ export default function YourRequirementsScreen() {
     setSaving(true);
     setEditError(null);
     setEditSuccess(null);
+    if (!String(form.costCenter || '').trim()) {
+      setEditError('Cost Center is required.');
+      setSaving(false);
+      return;
+    }
     if (!String(form.taHandoffDate || '').trim()) {
       setEditError('TA Handoff Date is required.');
       setSaving(false);
@@ -512,6 +537,7 @@ export default function YourRequirementsScreen() {
       numberOfPositions: toInt(form.numberOfPositions),
       salesOwnerId: form.salesOwnerId,
       priorityCode: form.priorityCode,
+      costCenter: form.costCenter,
       ...(canAssignTas
         ? assignMode === 'owners'
           ? {
@@ -772,6 +798,7 @@ export default function YourRequirementsScreen() {
                 { label: 'Pipeline', value: (r) => (r.furthestPipelineStage ? String(r.furthestPipelineStage).replace(/_/g, ' ') : '—') },
                 { label: 'RAG', value: (r) => (r.taHandoffSlaRag && r.taHandoffSlaRag !== 'NONE' ? r.taHandoffSlaRag : '—') },
                 { label: 'Priority', value: (r) => r.priorityCode || '—' },
+                { label: 'Cost Center', value: (r) => costCenterLabel(r.costCenter) },
                 { label: 'Job Location', value: (r) => r.jobLocation || '—' },
                 { label: 'Sales Owner', value: (r) => r.salesOwner?.fullName || '—' },
                 { label: 'TA Lead', value: (r) => formatTaLeadNames(r) },
@@ -838,6 +865,7 @@ export default function YourRequirementsScreen() {
                   <th>Pipeline</th>
                   <th>RAG</th>
                   <th>Priority</th>
+                  <th>Cost Center</th>
                   <th>Location</th>
                   <th>Sales Owner</th>
                   <th>TA Lead</th>
@@ -895,6 +923,7 @@ export default function YourRequirementsScreen() {
                         </span>
                       ) : '—'}
                     </td>
+                    <td>{costCenterLabel(r.costCenter)}</td>
                     <td>{r.jobLocation || '—'}</td>
                     <td>{r.salesOwner?.fullName || '—'}</td>
                     <td>{formatTaLeadNames(r)}</td>
@@ -1291,6 +1320,18 @@ export default function YourRequirementsScreen() {
                     <span>Priority</span>
                     <select value={form.priorityCode} onChange={(e) => setField('priorityCode', e.target.value)}>
                       {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </label>
+
+                  <label className="reqx-form-field">
+                    <span>Cost Center</span>
+                    <select
+                      value={form.costCenter || ''}
+                      required
+                      onChange={(e) => setField('costCenter', e.target.value)}
+                    >
+                      <option value="">Select cost center...</option>
+                      {editCostCenterOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </label>
 

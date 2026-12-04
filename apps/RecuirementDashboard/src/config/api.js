@@ -42,6 +42,7 @@ export const ENDPOINTS = {
   TA_LEAD_MEMBERS: '/api/v1/master-data/ta-lead-members', // GET -> [{ id, fullName, email, role }]
   CANDIDATE_STATUS: '/api/v1/master-data/candidate-status', // GET -> ["Selected","Rejected","Pending"]
   LOOKUPS: '/api/v1/master-data/lookups', // GET /api/v1/master-data/lookups/{type} -> lookup values (e.g. OFFER_STATUS)
+  COST_CENTERS: '/api/v1/cost-centers',              // GET (active) | GET ?includeInactive=true (admin) | POST/PATCH/DELETE (admin)
   USERS: '/api/v1/users',                            // GET list | POST create | PATCH/DELETE /{id}
   USER_ROLES: '/api/v1/users/roles',                 // GET -> role select options
   REQUIREMENTS: '/api/v1/requirements',              // GET -> [{ id, salesOwnerId, taOwnerId, ... }]

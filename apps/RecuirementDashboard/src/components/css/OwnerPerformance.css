@@ -28,6 +28,7 @@
   --op-position: #38bdf8;
   --op-sourced: #e0b44a;
   --op-selected: #34d399;
+  --op-joined: #34d399;
 
   --op-table-head: #f7f9fc;
   --op-table-total: #eef2ff;
@@ -62,6 +63,7 @@ body[data-theme="dark"],
   --op-position: #38bdf8;
   --op-sourced: #e9bd55;
   --op-selected: #34d399;
+  --op-joined: #34d399;
 
   --op-table-head: #1c2430;
   --op-table-total: rgba(99, 102, 241, 0.12);
@@ -166,6 +168,27 @@ body[data-theme="dark"],
   color: var(--op-muted);
   font-size: 11px;
   line-height: 1.4;
+  /* Same wrapping + height on both chart cards so they line up. */
+  min-height: calc(1.4em * 1);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* Info (i) button sits inline in the header; keep its popover on-screen. */
+.op-card-header .kpi-info {
+  margin-top: 2px;
+}
+
+.op-card-header .kpi-info--inline .kpi-info-tip {
+  left: auto;
+  right: 0;
+  width: 260px;
+}
+
+.op-card:has(.kpi-info:hover),
+.op-card:has(.kpi-info:focus-visible) {
+  position: relative;
+  z-index: 6;
 }
 
 /* ---------- Toolbar ---------- */
@@ -211,7 +234,37 @@ body[data-theme="dark"],
 }
 
 .op-chart-inner {
-  min-height: 235px;
+  min-height: 215px;
+}
+
+/* ---------- Legend (fixed, outside the scrolling chart) ---------- */
+
+.op-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--op-muted);
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.op-legend-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
 }
 
 .op-chart-inner .recharts-wrapper,
@@ -221,11 +274,6 @@ body[data-theme="dark"],
 
 .op-chart-inner .recharts-cartesian-axis-tick-value {
   font-family: inherit;
-}
-
-.op-chart-inner .recharts-legend-item-text {
-  color: var(--op-muted) !important;
-  font-size: 10px;
 }
 
 .op-empty {
@@ -429,7 +477,7 @@ body[data-theme="dark"],
   }
 
   .op-chart-inner {
-    min-height: 220px;
+    min-height: 205px;
   }
 
   .op-table {

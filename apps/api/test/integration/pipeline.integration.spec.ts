@@ -101,6 +101,9 @@ describe('Pipeline J1→J3 (P0)', () => {
         numberOfPositions: 2,
         salesOwnerId: sales.id,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
+        taHandoffDate: new Date().toISOString().slice(0, 10),
+        targetClosureDate: new Date().toISOString().slice(0, 10),
         taLeadIds: [taLead.id],
       },
     });
@@ -272,6 +275,7 @@ describe('Pipeline J1→J3 (P0)', () => {
         numberOfPositions: 1,
         salesOwnerId: sales.id,
         priorityCode: 'LOW',
+        costCenter: 'BRICKRED',
         taOwnerIds: [ta.id],
         taHandoffDate: new Date().toISOString().slice(0, 10),
       },

@@ -11,6 +11,7 @@ import DashboardCharts from '../components/DashboardCharts';
 import OwnerPerformance from '../components/OwnerPerformance';
 import FilterBar from '../components/FilterBar';
 import { DASHBOARD_COLUMNS } from '../config/columns';
+import useCostCenters, { costCenterLabel } from '../hooks/useCostCenters';
 import {
   IconDashboard, IconSun, IconMoon, IconLogout, IconPlus, IconClipboardCheck, IconUsers, IconList, IconCheckCircle, IconUser,
   IconChevronsLeft, IconChevronsRight, IconInbox,
@@ -250,6 +251,7 @@ const HERO_KPI_LABELS = [
 const SIDEBAR_COLLAPSE_KEY = 'sst-sidebar-collapsed';
 
 export default function Dashboard() {
+  const { options: costCenterOptions } = useCostCenters();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const userType = user?.userType || 'admin';
@@ -270,6 +272,7 @@ export default function Dashboard() {
     client: 'All',
     jobFamily: 'All',
     priority: 'All',
+    costCenter: 'All',
     fromDate: '',
     toDate: '',
     profileSubmittedFrom: '',
@@ -300,6 +303,7 @@ export default function Dashboard() {
     if (filters.client !== 'All') payload.clientId = filters.client;
     if (filters.jobFamily !== 'All') payload.jobFamilyId = filters.jobFamily;
     if (filters.priority !== 'All') payload.priorityCode = filters.priority;
+    if (filters.costCenter !== 'All') payload.costCenter = filters.costCenter;
     if (filters.fromDate) payload.from = filters.fromDate;
     if (filters.toDate) payload.to = filters.toDate;
     if (filters.profileSubmittedFrom) payload.profileSubmittedFrom = filters.profileSubmittedFrom;
@@ -466,6 +470,7 @@ export default function Dashboard() {
     if (filters.client !== 'All' && clientName && r.client !== clientName) return false;
     if (filters.jobFamily !== 'All' && jobFamilyName && r.jobFamily !== jobFamilyName) return false;
     if (filters.priority !== 'All' && r.priority !== filters.priority) return false;
+    if (filters.costCenter !== 'All' && r.costCenter !== filters.costCenter) return false;
     if (filters.fromDate && r.createdDate && r.createdDate < filters.fromDate) return false;
     if (filters.toDate && r.createdDate && r.createdDate > filters.toDate) return false;
     return true;
@@ -580,6 +585,7 @@ export default function Dashboard() {
                     client: clientOptions,
                     jobFamily: jobFamilyOptions,
                     priority: ['HIGH', 'MEDIUM', 'LOW'],
+                    costCenter: costCenterOptions,
                   }}
                   isExpanded={isFilterExpanded}
                   onToggle={() => setIsFilterExpanded(prev => !prev)}
@@ -657,13 +663,21 @@ export default function Dashboard() {
 
 const EXACT_COUNT_KEYS = new Set(['numberOfPositions', 'openPositions']);
 
+// Cost centers are admin-managed: rows carry the immutable code, show the name.
+function kpiCellValue(row, key) {
+  if (key === 'costCenter') {
+    return row.costCenterName || (row.costCenter ? costCenterLabel(row.costCenter) : null);
+  }
+  return row[key];
+}
+
 function matchesKpiRow(query, row, columns, formatCell) {
   const q = String(query || '').trim();
   if (!q) return true;
   if (/^\d+$/.test(q)) {
     const n = Number(q);
     return columns.some((col) => {
-      const raw = row[col.key];
+      const raw = kpiCellValue(row, col.key);
       if (EXACT_COUNT_KEYS.has(col.key)) {
         if (raw == null || raw === '') return false;
         return Number(raw) === n;
@@ -674,7 +688,7 @@ function matchesKpiRow(query, row, columns, formatCell) {
       return text.toLowerCase().split(/[^0-9a-z]+/).filter(Boolean).includes(q);
     });
   }
-  return matchesQuery(q, ...columns.map((col) => formatCell(row[col.key])));
+  return matchesQuery(q, ...columns.map((col) => formatCell(kpiCellValue(row, col.key))));
 }
 
 // Modal listing the rows that make up a clicked KPI.
@@ -705,6 +719,7 @@ const KPI_COLUMN_LABELS = {
   profileSubmittedDate: 'Profile Submitted',
   publicId: 'Public Id',
   statusReason: 'Reason',
+  costCenter: 'Cost Center',
 };
 
 const KPI_COLUMN_PRIORITY = [
@@ -858,7 +873,7 @@ function KpiModal({ kpi, onClose }) {
           rows={visibleItems}
           columns={columns.map((col) => ({
             label: col.label,
-            value: (row) => formatCell(row[col.key]),
+            value: (row) => formatCell(kpiCellValue(row, col.key)),
           }))}
         />
         {canOpenPipeline && sortedItems.length > 0 && (
@@ -902,7 +917,7 @@ function KpiModal({ kpi, onClose }) {
                         }}
                       >
                         {columns.map((col) => (
-                          <td key={col.key}>{formatCell(row[col.key])}</td>
+                          <td key={col.key}>{formatCell(kpiCellValue(row, col.key))}</td>
                         ))}
                       </tr>
                     ))}

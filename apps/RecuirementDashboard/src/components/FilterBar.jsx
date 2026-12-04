@@ -187,7 +187,7 @@ import { useState } from 'react';
 
 import {
   IconUser, IconUsers, IconBriefcase, IconTarget, IconFilter,
-  IconFolderOpen, IconCalendar, IconX,
+  IconFolderOpen, IconCalendar, IconX, IconWallet,
 } from './Icons';
 
 import InfoTip from './InfoTip';
@@ -232,6 +232,7 @@ export default function FilterBar({  rows,
     { key: 'client', label: 'Client', Icon: IconBriefcase },
     { key: 'jobFamily', label: 'Job Family', Icon: IconFolderOpen },
     { key: 'priority', label: 'Priority', Icon: IconTarget },
+    { key: 'costCenter', label: 'Cost Center', Icon: IconWallet },
   ];
 
   const handle = (key, value) =>
@@ -309,7 +310,7 @@ export default function FilterBar({  rows,
 
           <InfoTip
             inline
-            text="Narrows every metric, chart, and owner table by TA owner, sales owner, client, job family, priority, requirement date, and sourcing date. Requirement date scopes which requirements are included. Sourcing scopes candidate pipeline metrics by profile submitted date; when set, requirement metrics also require at least one matching submission."
+            text="Narrows every metric, chart, and owner table by TA owner, sales owner, client, job family, priority, cost center, requirement date, and sourcing date. Requirement date scopes which requirements are included. Sourcing scopes candidate pipeline metrics by profile submitted date; when set, requirement metrics also require at least one matching submission."
           />
 
           {activeCount > 0 && (

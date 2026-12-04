@@ -9,25 +9,25 @@ datasource db {
 }
 
 model User {
-  id                String         @id @default(uuid())
-  email             String         @unique
-  passwordHash      String         @map("password_hash")
-  fullName          String         @map("full_name")
+  id                String                        @id @default(uuid())
+  email             String                        @unique
+  passwordHash      String                        @map("password_hash")
+  fullName          String                        @map("full_name")
   role              Role
-  isActive          Boolean        @default(true) @map("is_active")
-  createdAt         DateTime       @default(now()) @map("created_at")
-  updatedAt         DateTime       @updatedAt @map("updated_at")
-  deletedAt         DateTime?      @map("deleted_at")
-  auditLogs         AuditLog[]     @relation("ActorAudits")
-  hrOnboardings     Onboarding[]   @relation("HrOwner")
+  isActive          Boolean                       @default(true) @map("is_active")
+  createdAt         DateTime                      @default(now()) @map("created_at")
+  updatedAt         DateTime                      @updatedAt @map("updated_at")
+  deletedAt         DateTime?                     @map("deleted_at")
+  auditLogs         AuditLog[]                    @relation("ActorAudits")
+  hrOnboardings     Onboarding[]                  @relation("HrOwner")
   refreshTokens     RefreshToken[]
-  salesRequirements Requirement[]  @relation("SalesOwner")
-  taRequirements    Requirement[]  @relation("TaOwner")
-  sourcedCandidates Candidate[]    @relation("CandidateSourcedBy")
+  salesRequirements Requirement[]                 @relation("SalesOwner")
+  taRequirements    Requirement[]                 @relation("TaOwner")
+  sourcedCandidates Candidate[]                   @relation("CandidateSourcedBy")
   taAssignments     RequirementTaAssignment[]
   taLeadAssignments RequirementTaLeadAssignment[]
   notifications     Notification[]
-  requirementNotes  RequirementNote[] @relation("NoteAuthor")
+  requirementNotes  RequirementNote[]             @relation("NoteAuthor")
 
   @@map("users")
 }
@@ -94,37 +94,40 @@ model LookupValue {
 }
 
 model Requirement {
-  id                String            @id @default(uuid())
-  publicId          String            @unique @map("public_id")
-  requirementDate   DateTime          @map("requirement_date") @db.Date
-  clientId          String            @map("client_id")
-  roleSkill         String            @map("role_skill")
-  jobFamilyId       String            @map("job_family_id")
-  numberOfPositions Int               @map("number_of_positions")
-  salesOwnerId      String            @map("sales_owner_id")
-  taOwnerId         String?           @map("ta_owner_id")
-  priorityCode      String            @map("priority_code")
-  taHandoffDate     DateTime?         @map("ta_handoff_date") @db.Date
-  targetClosureDate DateTime?         @map("target_closure_date") @db.Date
+  id                String                        @id @default(uuid())
+  publicId          String                        @unique @map("public_id")
+  requirementDate   DateTime                      @map("requirement_date") @db.Date
+  clientId          String                        @map("client_id")
+  roleSkill         String                        @map("role_skill")
+  jobFamilyId       String                        @map("job_family_id")
+  numberOfPositions Int                           @map("number_of_positions")
+  salesOwnerId      String                        @map("sales_owner_id")
+  taOwnerId         String?                       @map("ta_owner_id")
+  priorityCode      String                        @map("priority_code")
+  taHandoffDate     DateTime?                     @map("ta_handoff_date") @db.Date
+  targetClosureDate DateTime?                     @map("target_closure_date") @db.Date
   remarks           String?
   experience        String?
-  jobLocation       String?           @map("job_location")
-  minBudget         Decimal?          @map("min_budget") @db.Decimal(14, 2)
-  maxBudget         Decimal?          @map("max_budget") @db.Decimal(14, 2)
-  durationMonths    Int?              @map("duration_months")
-  status            RequirementStatus @default(ACTIVE)
-  statusReason      String?           @map("status_reason")
-  legacyReqId       Int?              @map("legacy_req_id")
-  createdAt         DateTime          @default(now()) @map("created_at")
-  updatedAt         DateTime          @updatedAt @map("updated_at")
-  deletedAt         DateTime?         @map("deleted_at")
+  jobLocation       String?                       @map("job_location")
+  minBudget         Decimal?                      @map("min_budget") @db.Decimal(14, 2)
+  maxBudget         Decimal?                      @map("max_budget") @db.Decimal(14, 2)
+  durationMonths    Int?                          @map("duration_months")
+  /// Company the hire is for. Required for new requirements; null on legacy rows.
+  costCenterId      String?                       @map("cost_center_id")
+  costCenter        CostCenter?                   @relation(fields: [costCenterId], references: [id])
+  status            RequirementStatus             @default(ACTIVE)
+  statusReason      String?                       @map("status_reason")
+  legacyReqId       Int?                          @map("legacy_req_id")
+  createdAt         DateTime                      @default(now()) @map("created_at")
+  updatedAt         DateTime                      @updatedAt @map("updated_at")
+  deletedAt         DateTime?                     @map("deleted_at")
   candidates        Candidate[]
   offers            Offer[]
   onboardings       Onboarding[]
-  client            Client            @relation(fields: [clientId], references: [id])
-  jobFamily         JobFamily         @relation(fields: [jobFamilyId], references: [id])
-  salesOwner        User              @relation("SalesOwner", fields: [salesOwnerId], references: [id])
-  taOwner           User?             @relation("TaOwner", fields: [taOwnerId], references: [id])
+  client            Client                        @relation(fields: [clientId], references: [id])
+  jobFamily         JobFamily                     @relation(fields: [jobFamilyId], references: [id])
+  salesOwner        User                          @relation("SalesOwner", fields: [salesOwnerId], references: [id])
+  taOwner           User?                         @relation("TaOwner", fields: [taOwnerId], references: [id])
   taAssignments     RequirementTaAssignment[]
   taLeadAssignments RequirementTaLeadAssignment[]
   notes             RequirementNote[]
@@ -134,7 +137,23 @@ model Requirement {
   @@index([salesOwnerId])
   @@index([clientId])
   @@index([requirementDate])
+  @@index([costCenterId])
   @@map("requirements")
+}
+
+/// Admin-managed company the hire is for (e.g. Brickred, Agyom). `code` is immutable.
+model CostCenter {
+  id             String        @id @default(uuid())
+  code           String        @unique
+  name           String
+  nameNormalized String        @unique @map("name_normalized")
+  isActive       Boolean       @default(true) @map("is_active")
+  sortOrder      Int           @default(0) @map("sort_order")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  requirements   Requirement[]
+
+  @@map("cost_centers")
 }
 
 model RequirementTaAssignment {
@@ -165,14 +184,14 @@ model RequirementTaLeadAssignment {
 }
 
 model Candidate {
-  id          String      @id @default(uuid())
+  id                   String      @id @default(uuid())
   publicId             String      @unique @map("public_id")
   requirementId        String      @map("requirement_id")
   /// TA (or actor) who added this candidate to the requirement — used for KPI attribution.
   sourcedByUserId      String?     @map("sourced_by_user_id")
   name                 String
-  position             String?   @map("position")
-  jobFamily            String?   @map("job_family")
+  position             String?     @map("position")
+  jobFamily            String?     @map("job_family")
   mobile               String
   mobileNormalized     String      @map("mobile_normalized")
   email                String

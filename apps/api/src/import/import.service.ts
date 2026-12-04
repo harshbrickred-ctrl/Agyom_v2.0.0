@@ -16,7 +16,11 @@ type ReqRow = {
   salesOwnerEmail: string;
   priorityCode: string;
   taOwnerEmail?: string;
+  costCenter?: string;
 };
+
+/** code -> id of the currently active cost centers. */
+type CostCenterIndex = Map<string, string>;
 
 type CanRow = {
   requirementPublicId: string;
@@ -46,7 +50,16 @@ export class ImportService {
       );
   }
 
-  validateRequirements(csv: string) {
+  private async activeCostCenters(): Promise<CostCenterIndex> {
+    const rows = await this.prisma.costCenter.findMany({
+      where: { isActive: true },
+      select: { id: true, code: true },
+    });
+    return new Map(rows.map((r) => [r.code, r.id]));
+  }
+
+  async validateRequirements(csv: string) {
+    const costCenters = await this.activeCostCenters();
     const rows = this.parseCsv(csv);
     if (rows.length < 2) {
       throw new BadRequestException('CSV must include header and rows');
@@ -77,6 +90,13 @@ export class ImportService {
       if (!obj.clientName) errors.push({ row: idx + 2, message: 'clientName required' });
       if (!Number(obj.numberOfPositions)) {
         errors.push({ row: idx + 2, message: 'numberOfPositions invalid' });
+      }
+      const costCenterCode = (obj.costCenter ?? '').trim().toUpperCase();
+      if (costCenterCode && !costCenters.has(costCenterCode)) {
+        errors.push({
+          row: idx + 2,
+          message: `costCenter must be one of: ${[...costCenters.keys()].join(', ') || '(none active)'}`,
+        });
       }
       parsed.push(obj as unknown as ReqRow);
     });
@@ -126,13 +146,14 @@ export class ImportService {
   }
 
   async commitRequirements(csv: string, actorId: string) {
-    const validation = this.validateRequirements(csv);
+    const validation = await this.validateRequirements(csv);
     if (!validation.valid) {
       throw new BadRequestException({
         message: 'Validation failed',
         errors: validation.errors,
       });
     }
+    const costCenters = await this.activeCostCenters();
     const rows = this.parseCsv(csv);
     const [header, ...data] = rows;
     let created = 0;
@@ -186,6 +207,8 @@ export class ImportService {
           numberOfPositions: Number(obj.numberOfPositions),
           salesOwnerId: sales.id,
           priorityCode: obj.priorityCode,
+          costCenterId:
+            costCenters.get((obj.costCenter ?? '').trim().toUpperCase()) ?? null,
           taOwnerId: taOwnerIds[0],
         },
       });

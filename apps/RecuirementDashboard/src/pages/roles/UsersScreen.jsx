@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import {
   IconUser,
+  IconWallet,
   IconFilePlus,
   IconFilter,
   IconEdit,
@@ -18,6 +19,7 @@ import { useToast } from '../../context/ToastContext';
 import TableSearch from '../../components/TableSearch';
 import { EmptyState } from '../../components/ui';
 import DownloadExcelButton from '../../components/DownloadExcelButton';
+import CostCentersPanel from './CostCentersPanel';
 import './../pageCss/UsersScreen.css';
 
 const EMPTY_FORM = {
@@ -60,7 +62,40 @@ function errorMessage(err, fallback) {
   return Array.isArray(msg) ? msg.join(', ') : msg || fallback;
 }
 
+const ADMIN_TABS = [
+  { key: 'users', label: 'Users', Icon: IconUser },
+  { key: 'cost-centers', label: 'Cost Centers', Icon: IconWallet },
+];
+
+// Admin-only area (the Users tab is only offered to admins in Dashboard.jsx).
 export default function UsersScreen() {
+  const { theme } = useTheme();
+  const [tab, setTab] = useState('users');
+
+  return (
+    <div className={`usrx-screen usrx-tabs-host ${theme === 'dark' ? 'usrx-dark' : 'usrx-light'}`}>
+      <div className="usrx-tabs" role="tablist" aria-label="Administration sections">
+        {ADMIN_TABS.map(({ key, label, Icon }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={`usrx-tab ${tab === key ? 'is-active' : ''}`}
+            onClick={() => setTab(key)}
+          >
+            <Icon />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'users' ? <UsersPanel /> : <CostCentersPanel />}
+    </div>
+  );
+}
+
+function UsersPanel() {
   const { user: currentUser } = useAuth();
   const { toast } = useToast();
   const { theme } = useTheme();

@@ -31,6 +31,7 @@ describe('Requirements integration (Phase C)', () => {
       numberOfPositions: 2,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'HIGH',
+      costCenter: 'BRICKRED',
     });
     expect([200, 201]).toContain(status);
     expect(row.status).toBe('ACTIVE');
@@ -47,6 +48,7 @@ describe('Requirements integration (Phase C)', () => {
       numberOfPositions: 0,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'HIGH',
+      costCenter: 'BRICKRED',
     });
     expect(status).toBe(400);
   });
@@ -60,6 +62,7 @@ describe('Requirements integration (Phase C)', () => {
       numberOfPositions: 1,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'HIGH',
+      costCenter: 'BRICKRED',
       taOwnerIds: [personas.TA.id],
       taLeadIds: [personas.TA_LEAD.id],
     });
@@ -75,6 +78,7 @@ describe('Requirements integration (Phase C)', () => {
       numberOfPositions: 1,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'HIGH',
+      costCenter: 'BRICKRED',
       minBudget: 100,
       maxBudget: 50,
     });
@@ -90,6 +94,7 @@ describe('Requirements integration (Phase C)', () => {
       numberOfPositions: 1,
       salesOwnerId: personas.SALES_LEAD.id,
       priorityCode: 'MEDIUM',
+      costCenter: 'BRICKRED',
     });
     const today = new Date().toISOString().slice(0, 10);
     const put = await api('PUT', `/requirements/${leadReq.row.id}`, {
@@ -102,6 +107,7 @@ describe('Requirements integration (Phase C)', () => {
         numberOfPositions: 1,
         salesOwnerId: personas.SALES.id,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
         taHandoffDate: today,
         targetClosureDate: today,
       },
@@ -118,6 +124,7 @@ describe('Requirements integration (Phase C)', () => {
       numberOfPositions: 1,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'LOW',
+      costCenter: 'BRICKRED',
     });
     const holdMissingReason = await api('POST', `/requirements/${row.id}/status`, {
       token: personas.SALES.token,
@@ -160,6 +167,7 @@ describe('Requirements integration (Phase C)', () => {
       numberOfPositions: 2,
       salesOwnerId: personas.SALES.id,
       priorityCode: 'HIGH',
+      costCenter: 'BRICKRED',
     });
     const salesClose = await api('POST', `/requirements/${row.id}/status`, {
       token: personas.SALES.token,
@@ -222,6 +230,7 @@ describe('Requirements integration (Phase C)', () => {
         numberOfPositions: 1,
         salesOwnerId: personas.SALES.id,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
         targetClosureDate: today,
       },
     });
@@ -239,6 +248,7 @@ describe('Requirements integration (Phase C)', () => {
         numberOfPositions: 1,
         salesOwnerId: personas.SALES.id,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
         taHandoffDate: today,
       },
     });

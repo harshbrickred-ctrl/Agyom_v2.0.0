@@ -66,6 +66,7 @@ describe('Dashboard / Audit / Import (Phase E)', () => {
         salesOwnerId: personas.SALES.id,
         taOwnerId: personas.TA.id,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
       },
     });
     expect(res.status).toBeLessThan(300);

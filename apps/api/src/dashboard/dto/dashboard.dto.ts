@@ -461,9 +461,10 @@ export class DashboardSalesOwnerStatDto {
 
   @ApiProperty({
     example: 4,
-    description: 'Candidates marked selected on those requirements',
+    description:
+      'Candidates on those requirements whose onboarding status is JOINED',
   })
-  selectedCandidates!: number;
+  joinedCandidates!: number;
 }
 
 export class DashboardTaOwnerStatDto {

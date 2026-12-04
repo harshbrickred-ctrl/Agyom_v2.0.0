@@ -2,6 +2,10 @@ import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { get, post, patch, del, uploadResume, parseResume } from '../../services/apiClient';
 import { ENDPOINTS } from '../../config/api';
+import useCostCenters, {
+  costCenterLabel,
+  rememberCostCenterNames,
+} from '../../hooks/useCostCenters';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -51,6 +55,7 @@ const CANDIDATE_FIELDS = [
   { key: 'reqId', label: 'Req ID', type: 'text', required: true, locked: true },
   { key: 'position', label: 'Position', type: 'text', required: true, locked: true },
   { key: 'jobFamily', label: 'Job Family', type: 'text', required: true, locked: true },
+  { key: 'costCenter', label: 'Cost Center', type: 'text', required: false, locked: true },
   { key: 'candidateName', label: 'Full name', type: 'text', required: true, placeholder: 'e.g. Priya Shah' },
   { key: 'email', label: 'Email', type: 'email', required: true, placeholder: 'name@company.com' },
   { key: 'mobile', label: 'Mobile', type: 'tel', required: true, placeholder: '10-digit mobile number' },
@@ -110,7 +115,9 @@ function stageLabel(code, stages) {
 
 function candidateExportValue(candidate, field, stages, rounds) {
   let display = candidate[field.key] || '—';
-  if (field.key === 'candidateStage' && candidate[field.key]) {
+  if (field.key === 'costCenter') {
+    display = costCenterLabel(candidate.costCenter);
+  } else if (field.key === 'candidateStage' && candidate[field.key]) {
     display = stageLabel(candidate[field.key], stages);
   } else if (field.key === 'interviewRound' && candidate[field.key]) {
     display = roundLabel(candidate[field.key], rounds);
@@ -171,6 +178,7 @@ function compareTasks(a, b) {
 }
 
 export default function AssignTaskScreen() {
+  useCostCenters(); // keep cost center names fresh (re-renders on rename)
   const { user } = useAuth();
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
@@ -283,6 +291,7 @@ export default function AssignTaskScreen() {
         reqId: selectedTask.publicId,
         position: selectedTask.position,
         jobFamily: selectedTask.jobFamily,
+        costCenter: selectedTask.costCenter || '',
         candidateName: created?.name || row.name,
         email: created?.email || email,
         mobile: created?.mobile || mobile,
@@ -318,6 +327,7 @@ export default function AssignTaskScreen() {
       reqId: selectedTask.publicId,
       position: selectedTask.position,
       jobFamily: selectedTask.jobFamily,
+      costCenter: selectedTask.costCenter || '',
       candidateName: created?.name || created?.candidateName,
       email: created?.email,
       mobile: created?.mobile,
@@ -424,6 +434,7 @@ export default function AssignTaskScreen() {
     ])
       .then(([reqList, candList]) => {
         if (!active) return;
+        rememberCostCenterNames(reqList);
         // Map the requirements API response into the task-card shape used below.
         const mapped = reqList
           .filter((r) => {
@@ -454,6 +465,7 @@ export default function AssignTaskScreen() {
             closedPositions,
             isCompleted: numberOfPositions > 0 && closedPositions >= numberOfPositions,
             jobFamily: r.jobFamily?.name || '—',
+            costCenter: r.costCenter || '',
             minBudget: r.minBudget ?? '—',
             maxBudget: r.maxBudget ?? '—',
             jobLocation: r.jobLocation || '—',
@@ -475,6 +487,7 @@ export default function AssignTaskScreen() {
                 reqId: r.publicId || r.id,
                 position: c.requirement?.roleSkill || r.roleSkill || '—',
                 jobFamily: r.jobFamily?.name || '—',
+                costCenter: r.costCenter || '',
                 candidateName: c.name,
                 email: c.email,
                 mobile: c.mobile,
@@ -627,6 +640,7 @@ const activeTasks = useMemo(
       reqId: task.publicId || task.id,
       position: task.position,
       jobFamily: task.jobFamily,
+      costCenter: task.costCenter || '',
       candidateStage: 'SUBMITTED_TO_SPOC',
       profileSubmittedDate: new Date().toISOString().slice(0, 10),
     });
@@ -654,6 +668,7 @@ const activeTasks = useMemo(
       reqId: selectedTask?.publicId || selectedTaskId,
       position: cand.position || selectedTask?.position || '',
       jobFamily: cand.jobFamily || selectedTask?.jobFamily || '',
+      costCenter: selectedTask?.costCenter || '',
       candidateName: cand.name || cand.candidateName || '',
       email: cand.email || '',
       mobile: cand.mobile || '',
@@ -1382,6 +1397,8 @@ const activeTasks = useMemo(
                       ? Math.max(Number(selectedTask.noOfPositions) - Number(selectedTask.closedPositions || 0), 0)
                       : '—'
                   }
+                  {' · '}
+                  Cost center {costCenterLabel(selectedTask.costCenter)}
                 </p>
               </div>
               <div className="inline-actions">
@@ -1462,6 +1479,7 @@ const activeTasks = useMemo(
                     reqId: selectedTask.publicId,
                     position: selectedTask.position,
                     jobFamily: selectedTask.jobFamily,
+                    costCenter: selectedTask.costCenter || '',
                     profileSubmittedDate: toDateInput(c.profileSubmittedDate),
                     clientShortlistDate: toDateInput(c.clientShortlistDate),
                   })}
@@ -1515,7 +1533,9 @@ const activeTasks = useMemo(
                       <tr key={c.candidateId} onClick={() => openCandidateDetails(c)}>
                         {CANDIDATE_FIELDS.map((f) => {
                           let display = c[f.key] || '—';
-                          if (f.key === 'candidateStage' && c[f.key]) {
+                          if (f.key === 'costCenter') {
+                            display = costCenterLabel(c.costCenter);
+                          } else if (f.key === 'candidateStage' && c[f.key]) {
                             display = stageLabel(c[f.key], candidateStages);
                           } else if (f.key === 'interviewRound' && c[f.key]) {
                             display = roundLabel(c[f.key], interviewRounds);
@@ -1581,6 +1601,7 @@ const activeTasks = useMemo(
                         <div className="detail-item"><span className="detail-label">Req ID</span><span className="detail-value">{viewingCandidate.reqId || '—'}</span></div>
                         <div className="detail-item"><span className="detail-label">Position</span><span className="detail-value">{viewingCandidate.position || '—'}</span></div>
                         <div className="detail-item"><span className="detail-label">Job Family</span><span className="detail-value">{viewingCandidate.jobFamily || '—'}</span></div>
+                        <div className="detail-item"><span className="detail-label">Cost Center</span><span className="detail-value">{costCenterLabel(viewingCandidate.costCenter)}</span></div>
                         <div className="detail-item"><span className="detail-label">Name</span><span className="detail-value">{viewingCandidate.candidateName || '—'}</span></div>
                         <div className="detail-item"><span className="detail-label">Email</span><span className="detail-value">{viewingCandidate.email || '—'}</span></div>
                         <div className="detail-item"><span className="detail-label">Mobile</span><span className="detail-value">{viewingCandidate.mobile || '—'}</span></div>
@@ -1736,6 +1757,10 @@ const activeTasks = useMemo(
                 <div className="cand-form-chip">
                   <span className="cand-form-chip-label">Job family</span>
                   <span className="cand-form-chip-value">{form.jobFamily || '—'}</span>
+                </div>
+                <div className="cand-form-chip">
+                  <span className="cand-form-chip-label">Cost center</span>
+                  <span className="cand-form-chip-value">{costCenterLabel(form.costCenter)}</span>
                 </div>
                 {editing && (form.candidateId || form.publicId) && (
                   <div className="cand-form-chip">

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { post, get } from '../services/apiClient';
 import { ENDPOINTS } from '../config/api';
+import { resetCostCenters } from '../hooks/useCostCenters';
 
 const AuthContext = createContext(null);
 
@@ -123,6 +124,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_refresh_token');
     localStorage.removeItem('auth_email');
+    resetCostCenters();
     setUser(null);
   }, []);
 

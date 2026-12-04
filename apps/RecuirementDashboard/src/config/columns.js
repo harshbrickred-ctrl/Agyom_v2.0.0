@@ -5,6 +5,7 @@ export const DASHBOARD_COLUMNS = [
   { key: 'taOwners', label: 'TA Owners' },
   { key: 'salesOwner', label: 'Sales Owner' },
   { key: 'priority', label: 'Priority' },
+  { key: 'costCenter', label: 'Cost Center' },
   { key: 'client', label: 'Client' },
   { key: 'jobFamily', label: 'Job Family' },
   { key: 'totalRequirements', label: 'Total Requirements' },

@@ -175,6 +175,25 @@ async function main() {
     }
   }
 
+  // Default cost centers (admins manage the list afterwards; never overwrite edits)
+  const DEFAULT_COST_CENTERS = [
+    { code: 'BRICKRED', name: 'Brickred' },
+    { code: 'AGYOM', name: 'Agyom' },
+  ];
+  for (let i = 0; i < DEFAULT_COST_CENTERS.length; i++) {
+    const cc = DEFAULT_COST_CENTERS[i];
+    await prisma.costCenter.upsert({
+      where: { code: cc.code },
+      create: {
+        code: cc.code,
+        name: cc.name,
+        nameNormalized: cc.name.toLowerCase(),
+        sortOrder: i + 1,
+      },
+      update: {},
+    });
+  }
+
   // Migrate legacy status codes on live rows
   await prisma.offer.updateMany({
     where: { statusCode: 'WITHDRAWN' },

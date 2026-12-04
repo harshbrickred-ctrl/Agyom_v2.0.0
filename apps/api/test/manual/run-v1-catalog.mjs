@@ -344,6 +344,7 @@ async function main() {
         numberOfPositions: 2,
         salesOwnerId: salesId,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
         taLeadIds: taLeadId ? [taLeadId] : undefined,
         targetClosureDate: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10),
       },
@@ -624,6 +625,7 @@ async function main() {
         numberOfPositions: 1,
         salesOwnerId: salesId,
         priorityCode: 'LOW',
+        costCenter: 'BRICKRED',
         taOwnerIds: [taId],
         taHandoffDate: new Date().toISOString().slice(0, 10),
       },
@@ -700,6 +702,7 @@ async function main() {
         numberOfPositions: 1,
         salesOwnerId: salesId,
         priorityCode: 'HIGH',
+        costCenter: 'BRICKRED',
       },
     });
     record('TC-AZ-005-deny-TA', r.status === 403 ? 'Pass' : 'Fail', `status=${r.status}`);

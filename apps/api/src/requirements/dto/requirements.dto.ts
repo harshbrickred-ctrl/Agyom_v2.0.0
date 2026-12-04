@@ -48,6 +48,15 @@ export class CreateRequirementDto {
   @MinLength(1)
   priorityCode!: string;
 
+  @ApiProperty({
+    example: 'BRICKRED',
+    description:
+      'Code of an active cost center the requirement is hiring for (see GET /cost-centers)',
+  })
+  @IsString()
+  @MinLength(1)
+  costCenter!: string;
+
   @ApiPropertyOptional({
     type: [String],
     format: 'uuid',
@@ -191,6 +200,12 @@ export class UpdateRequirementDto {
   @IsString()
   @MinLength(1)
   priorityCode?: string;
+
+  @ApiPropertyOptional({ example: 'BRICKRED', description: 'Cost center code' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  costCenter?: string;
 
   @ApiPropertyOptional({
     nullable: true,

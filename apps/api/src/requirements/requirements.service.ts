@@ -42,6 +42,7 @@ const userSelect = {
 const requirementInclude = {
   client: true,
   jobFamily: true,
+  costCenter: true,
   salesOwner: { select: userSelect },
   taOwner: { select: userSelect },
   taAssignments: {
@@ -127,9 +128,16 @@ export class RequirementsService {
       taAssignments?: unknown;
       taLeadAssignments?: unknown;
     };
+    const costCenterRow = (
+      req as { costCenter?: { code: string; name: string; isActive: boolean } | null }
+    ).costCenter;
     return {
       ...rest,
       ...metrics,
+      // Flatten the relation: `costCenter` is the immutable code, plus display fields.
+      costCenter: costCenterRow?.code ?? null,
+      costCenterName: costCenterRow?.name ?? null,
+      costCenterActive: costCenterRow?.isActive ?? null,
       taOwners,
       taOwnerIds,
       taLeads,
@@ -622,6 +630,24 @@ export class RequirementsService {
     if (!family) throw new BadRequestException('Invalid jobFamilyId');
   }
 
+  /**
+   * Resolve a cost center code to its id. Unknown codes are rejected; inactive
+   * ones only pass when the requirement already uses that cost center.
+   */
+  private async resolveCostCenterId(
+    code: string,
+    currentCostCenterId?: string | null,
+  ): Promise<string> {
+    const row = await this.prisma.costCenter.findUnique({
+      where: { code: code.trim().toUpperCase() },
+    });
+    if (!row) throw new BadRequestException(`Invalid costCenter: ${code}`);
+    if (!row.isActive && row.id !== currentCostCenterId) {
+      throw new BadRequestException(`Cost center "${row.name}" is inactive`);
+    }
+    return row.id;
+  }
+
   private async assertPriorityCode(priorityCode: string) {
     const lookupType = await this.prisma.lookupType.findUnique({
       where: { code: 'PRIORITY' },
@@ -806,6 +832,9 @@ export class RequirementsService {
       ...(query.clientId ? { clientId: query.clientId } : {}),
       ...(query.jobFamilyId ? { jobFamilyId: query.jobFamilyId } : {}),
       ...(query.priorityCode ? { priorityCode: query.priorityCode } : {}),
+      ...(query.costCenter
+        ? { costCenter: { code: query.costCenter.trim().toUpperCase() } }
+        : {}),
       ...(actor?.role === Role.TA
         ? { taAssignments: { some: { userId: actor.id } } }
         : {}),
@@ -978,6 +1007,7 @@ export class RequirementsService {
     await this.assertActiveClient(dto.clientId);
     await this.assertActiveJobFamily(dto.jobFamilyId);
     await this.assertPriorityCode(dto.priorityCode);
+    const costCenterId = await this.resolveCostCenterId(dto.costCenter);
     await this.assertSalesOwner(dto.salesOwnerId);
 
     const canAssign =
@@ -1020,6 +1050,7 @@ export class RequirementsService {
           numberOfPositions: dto.numberOfPositions,
           salesOwnerId: dto.salesOwnerId,
           priorityCode: dto.priorityCode,
+          costCenterId,
           taOwnerId: primaryTaId || undefined,
           taHandoffDate: new Date(dto.taHandoffDate),
           targetClosureDate: new Date(dto.targetClosureDate),
@@ -1088,6 +1119,7 @@ export class RequirementsService {
       jobFamilyId: dto.jobFamilyId,
       numberOfPositions: dto.numberOfPositions,
       priorityCode: dto.priorityCode,
+      costCenter: dto.costCenter,
       ...(canAssign
         ? {
             taOwnerIds: this.normalizeTaOwnerIds(dto) ?? [],
@@ -1228,6 +1260,15 @@ export class RequirementsService {
       data.salesOwner = { connect: { id: payload.salesOwnerId } };
     if (payload.priorityCode !== undefined)
       data.priorityCode = payload.priorityCode;
+    if (payload.costCenter !== undefined)
+      data.costCenter = {
+        connect: {
+          id: await this.resolveCostCenterId(
+            payload.costCenter,
+            before.costCenterId,
+          ),
+        },
+      };
     if (payload.taHandoffDate !== undefined)
       data.taHandoffDate = payload.taHandoffDate
         ? new Date(payload.taHandoffDate)

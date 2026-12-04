@@ -74,6 +74,9 @@ export class DashboardService {
       ...(query.clientId ? { clientId: query.clientId } : {}),
       ...(query.jobFamilyId ? { jobFamilyId: query.jobFamilyId } : {}),
       ...(query.priorityCode ? { priorityCode: query.priorityCode } : {}),
+      ...(query.costCenter
+        ? { costCenter: { code: query.costCenter.trim().toUpperCase() } }
+        : {}),
     };
   }
 
@@ -561,6 +564,7 @@ export class DashboardService {
       status: true,
       statusReason: true,
       priorityCode: true,
+      costCenter: { select: { code: true, name: true } },
       numberOfPositions: true,
       requirementDate: true,
       taHandoffDate: true,
@@ -764,6 +768,9 @@ export class DashboardService {
       const { taAssignments: _a, ...rest } = r;
       return {
         ...rest,
+        // Flatten the relation: `costCenter` is the code, name alongside.
+        costCenter: r.costCenter?.code ?? null,
+        costCenterName: r.costCenter?.name ?? null,
         taOwners: taOwnersList.length
           ? taOwnersList
           : primary
@@ -1518,7 +1525,7 @@ export class DashboardService {
         name: row.name,
         positionsRaised: row.positions,
         candidatesSourced: row.candidates,
-        selectedCandidates: row.selected,
+        joinedCandidates: row.joined,
       }));
 
     const ta = [...taBuckets.values()]
